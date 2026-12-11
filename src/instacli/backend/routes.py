@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import asdict
 from datetime import datetime
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
-from pydantic_core import UrlValidator
 
 from instacli.backend.app import get_service
 from instacli.services.insta_service import InstaService
@@ -66,25 +66,25 @@ class SearchRequest(BaseModel):
 @router.get("/feed", response_model=list[PostResponse])
 async def feed(cursor: int = 0, service: InstaService = Depends(get_service)):
     posts = await service.fetch_feed(cursor)
-    return [PostResponse(**post.__dict__) for post in posts]
+    return [PostResponse(**asdict(post)) for post in posts]
 
 
 @router.get("/posts/{post_id}", response_model=PostResponse)
 async def post_detail(post_id: str, service: InstaService = Depends(get_service)):
     post = await service.fetch_post(post_id)
-    return PostResponse(**post.__dict__)
+    return PostResponse(**asdict(post))
 
 
 @router.get("/profile", response_model=ProfileResponse)
 async def profile(service: InstaService = Depends(get_service)):
     profile = await service.fetch_profile()
-    return ProfileResponse(**profile.__dict__)
+    return ProfileResponse(**asdict(profile))
 
 
 @router.post("/search", response_model=list[PostResponse])
 async def search(payload: SearchRequest, service: InstaService = Depends(get_service)):
     results = await service.search_posts(payload.query)
-    return [PostResponse(**post.__dict__) for post in results]
+    return [PostResponse(**asdict(post)) for post in results]
 
 
 @router.get("/notifications", response_model=dict)
@@ -92,11 +92,11 @@ async def notifications(service: InstaService = Depends(get_service)):
     items, digest = await service.notifications()
     return {
         "digest": digest,
-        "items": [NotificationResponse(**item.__dict__) for item in items],
+        "items": [NotificationResponse(**asdict(item)) for item in items],
     }
 
 
 @router.post("/compose", response_model=PostResponse)
 async def compose(payload: ComposeRequest, service: InstaService = Depends(get_service)):
     post = await service.create_post(payload.caption, payload.media_url)
-    return PostResponse(**post.__dict__)
+    return PostResponse(**asdict(post))
